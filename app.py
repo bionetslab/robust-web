@@ -54,8 +54,10 @@ def celery_running_task(custom_id, input_dict):
                     input_dict["study_bias_score"], input_dict["study_bias_score_data"], input_dict["gamma"],
                     input_dict["in_built_network"], input_dict["provided_network"], input_dict["is_graphml"],
                     nodeData_str, edgeDataSrc_str, edgeDataDest_str, is_seed_str, input_dict["param_str"])
-    db.session.add(record)
-    db.session.commit()
+    # Flask-SQLAlchemy 3 needs an explicit app context outside of requests
+    with app.app_context():
+        db.session.add(record)
+        db.session.commit()
     t1=time.time()
     total_celery_running_task_time=t1-t0
     if mode==0:
@@ -81,10 +83,11 @@ scheduler = APScheduler()
 def update_study_bias_scores_scheduled_task():
     try:
         update_study_bias_scores()
-        tasks=Robust.query.all()
-        for task in tasks:
-            if 'BAIT_USAGE' in str(task.parameter_str) or 'STUDY_ATTENTION' in str(task.parameter_str):
-                task.delete()
+        with app.app_context():
+            tasks=Robust.query.all()
+            for task in tasks:
+                if 'BAIT_USAGE' in str(task.parameter_str) or 'STUDY_ATTENTION' in str(task.parameter_str):
+                    task.delete()
     except:
         pass
 
@@ -93,10 +96,11 @@ def update_study_bias_scores_scheduled_task():
 def update_networks_scheduled_task():
     try:
         update_networks()
-        tasks=Robust.query.all()
-        for task in tasks:
-            if 'BioGRID' in str(task.parameter_str) or 'APID' in str(task.parameter_str) or 'STRING' in str(task.parameter_str):
-                task.delete()
+        with app.app_context():
+            tasks=Robust.query.all()
+            for task in tasks:
+                if 'BioGRID' in str(task.parameter_str) or 'APID' in str(task.parameter_str) or 'STRING' in str(task.parameter_str):
+                    task.delete()
     except:
         pass
 
@@ -104,7 +108,8 @@ def update_networks_scheduled_task():
 # --------------------------------------------------------------
 
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///db/robust.db'
+# absolute path: Flask-SQLAlchemy 3 resolves relative sqlite paths against the instance folder
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(app.root_path, 'db', 'robust.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SECRET_KEY'] = 'secret'
 
@@ -576,5 +581,6 @@ if __name__ == '__main__':
                       trigger="interval", seconds=30000)
     scheduler.add_job(id='Updation of networks', func=update_networks_scheduled_task, trigger="interval", seconds=30000)
     scheduler.start()
-    db.create_all()
+    with app.app_context():
+        db.create_all()
     app.run(debug=os.environ.get('DEBUG', '1') == '1', host='0.0.0.0')
