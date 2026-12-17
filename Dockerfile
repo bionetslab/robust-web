@@ -54,6 +54,8 @@ COPY . ./
 RUN rm -rf .git robust_bias_aware
 
 RUN git clone https://github.com/bionetslab/robust_bias_aware.git
+# upstream robust_bias_aware resolves its data as ./data relative to the working directory
+RUN ln -s robust_bias_aware/data data
 
 RUN apt-get remove -y git ssh wget curl unzip nginx
 

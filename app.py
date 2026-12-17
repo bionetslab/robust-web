@@ -504,6 +504,7 @@ def _get_study_bias_data_contents(custom_studybiasdata_input_df, study_bias_scor
 
 def _initialize_dropdown_params():
     network = ['BioGRID', 'APID', 'STRING']
+    # index = <option value> of the namespace dropdown in run_robust.html; ENSEMBL (2) is no longer offered
     namespace = ['GENE_SYMBOL', 'ENTREZ', 'ENSEMBL', 'UNIPROT']
     study_bias_score = ['No', 'BAIT_USAGE', 'STUDY_ATTENTION', 'CUSTOM']
     return network, namespace, study_bias_score
